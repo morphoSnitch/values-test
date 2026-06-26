@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0F0D0B;--surface:#1A1614;--surface2:#231F1C;--surface3:#2E2926;
+  --gold:#C9943A;--gold-dim:#8A6322;--gold-pale:#F5D99A;
+  --text:#E8E0D4;--text-dim:#9A8E7E;--text-faint:#5C5248;
+  --border:#3A342E;--border-light:#4A433C;
+  --green:#3DAA6A;--red:#C45050;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+
+.screen{display:none;min-height:100vh;padding:2rem 1rem}
+.screen.active{display:flex;flex-direction:column;align-items:center}
+
+/* FUNNEL */
+.funnel{display:flex;gap:4px;margin-bottom:2.5rem;align-items:flex-end}
+.funnel-step{display:flex;flex-direction:column;align-items:center;gap:4px}
+.funnel-bar{border-radius:3px;transition:background 0.3s}
+.funnel-label{font-size:10px;color:var(--text-faint);text-align:center;line-height:1.2}
+.funnel-step.done .funnel-bar{background:var(--gold-dim)}
+.funnel-step.active .funnel-bar{background:var(--gold)}
+.funnel-step.pending .funnel-bar{background:var(--surface3)}
+
+/* INTRO */
+.intro-wrap{max-width:520px;width:100%;margin:auto;text-align:center;padding:3rem 0}
+.intro-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3rem);color:var(--gold-pale);line-height:1.2;margin-bottom:1rem}
+.intro-sub{color:var(--text-dim);font-size:1rem;line-height:1.7;margin-bottom:2.5rem}
+.name-wrap{margin-bottom:2rem}
+.name-input{background:var(--surface);border:1px solid var(--border-light);border-radius:8px;padding:0.75rem 1.25rem;color:var(--text);font-family:'Inter',sans-serif;font-size:1rem;width:100%;max-width:320px;text-align:center;outline:none;transition:border-color 0.2s}
+.name-input:focus{border-color:var(--gold)}
+.name-input::placeholder{color:var(--text-faint)}
+.btn-primary{background:var(--gold);color:#0F0D0B;border:none;border-radius:8px;padding:0.85rem 2.5rem;font-family:'Inter',sans-serif;font-size:1rem;font-weight:500;cursor:pointer;transition:background 0.2s,transform 0.1s}
+.btn-primary:hover{background:var(--gold-pale)}
+.btn-primary:active{transform:scale(0.98)}
+.btn-secondary{background:transparent;color:var(--text-dim);border:1px solid var(--border);border-radius:8px;padding:0.75rem 2rem;font-family:'Inter',sans-serif;font-size:0.9rem;cursor:pointer;transition:all 0.2s}
+.btn-secondary:hover{border-color:var(--gold-dim);color:var(--text)}
+
+/* STEPS */
+.step-wrap{max-width:680px;width:100%}
+.step-header{margin-bottom:1.5rem;text-align:center}
+.step-title{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold-pale);margin-bottom:0.5rem}
+.step-desc{color:var(--text-dim);font-size:0.9rem;line-height:1.6}
+.step-count{font-size:0.8rem;color:var(--text-faint);margin-top:0.5rem}
+
+.values-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:2rem}
+.value-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;cursor:pointer;transition:all 0.15s;user-select:none}
+.value-card:hover{border-color:var(--border-light)}
+.value-card.eliminated{background:var(--surface2);border-color:var(--border);opacity:0.45}
+.value-card.eliminated .v-name{text-decoration:line-through;color:var(--text-faint)}
+.value-card .v-name{font-size:0.88rem;font-weight:500;color:var(--text);margin-bottom:0.2rem}
+.value-card .v-desc{font-size:0.75rem;color:var(--text-dim);line-height:1.4}
+.value-card .v-num{font-size:0.7rem;color:var(--text-faint);margin-bottom:0.3rem}
+.value-card.selected{background:var(--surface2);border-color:var(--gold-dim)}
+.value-card.selected .v-name{color:var(--gold-pale)}
+
+.select-count{position:sticky;top:0;background:rgba(15,13,11,0.9);backdrop-filter:blur(8px);padding:0.75rem 0;margin-bottom:1rem;text-align:center;border-bottom:1px solid var(--border);z-index:10}
+.count-badge{font-size:1.1rem;font-weight:500}
+.count-ok{color:var(--green)}
+.count-over{color:var(--red)}
+.count-under{color:var(--gold)}
+
+.rank-list{display:flex;flex-direction:column;gap:8px;margin-bottom:2rem}
+.rank-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.75rem 1rem;display:flex;align-items:center;gap:0.75rem;cursor:grab;transition:all 0.15s;user-select:none}
+.rank-item:active{cursor:grabbing;background:var(--surface2)}
+.rank-item.drag-over{border-color:var(--gold);background:var(--surface3)}
+.rank-num{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold);min-width:32px;text-align:center}
+.rank-info .r-name{font-size:0.95rem;font-weight:500}
+.rank-info .r-desc{font-size:0.75rem;color:var(--text-dim)}
+
+.action-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:1.5rem;padding-bottom:3rem}
+
+/* RESULT */
+.result-wrap{max-width:560px;width:100%;text-align:center;padding:2rem 0}
+.result-title{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold-pale);margin-bottom:0.5rem}
+.result-sub{color:var(--text-dim);margin-bottom:2.5rem;font-size:0.9rem}
+.result-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:2.5rem}
+.result-card{display:flex;align-items:flex-start;gap:1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;text-align:left}
+.result-card.rank1{border-color:var(--gold);background:var(--surface2)}
+.result-rank{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold);min-width:40px}
+.result-rank.r1{font-size:2.5rem}
+.result-info .r-name{font-size:1rem;font-weight:500;color:var(--gold-pale)}
+.result-info .r-desc{font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-top:0.2rem}
+.result-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* EASTER EGG */
+#s_easter{
+  position:relative;
+  overflow:hidden;
+}
+#s_easter.active{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  padding:0;
+}
+.easter-canvas{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+.easter-img-bg{
+  position:fixed;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:min(70vw,500px);
+  height:auto;
+  opacity:0.12;
+  pointer-events:none;
+  z-index:2;
+  user-select:none;
+}
+.easter-content{
+  position:relative;
+  z-index:3;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:2rem;
+  gap:1.5rem;
+  max-width:480px;
+}
+.easter-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.4rem,4vw,2.2rem);
+  color:var(--gold-pale);
+  line-height:1.35;
+}
+.easter-sub{
+  color:var(--text-dim);
+  font-size:0.9rem;
+  line-height:1.6;
+}
+</style>
+</head>
+<body>
+
+<!-- SCREEN 0: INTRO -->
+<div class="screen active" id="s0">
+  <div class="intro-wrap">
+    <div style="font-size:0.8rem;color:var(--text-faint);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:1.5rem">Тест на ценности</div>
+    <h1 class="intro-title">Что для тебя<br/>по-настоящему важно?</h1>
+    <p class="intro-sub">Из 52 ценностей ты последовательно отберёшь главные пять — те, которые определяют, кто ты есть. Не кем хочешь казаться, а кем являешься.</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem 1.5rem;margin-bottom:2rem;text-align:left">
+      <div style="font-size:0.8rem;color:var(--gold-dim);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.75rem">Как это работает</div>
+      <div style="display:flex;flex-direction:column;gap:0.6rem">
+        <div style="display:flex;gap:0.75rem;align-items:flex-start"><span style="color:var(--gold);font-size:0.85rem;min-width:20px;padding-top:1px">①</span><span style="font-size:0.85rem;color:var(--text-dim)">Убери ценности, без которых тебе точно не жаль</span></div>
+        <div style="display:flex;gap:0.75rem;align-items:flex-start"><span style="color:var(--gold);font-size:0.85rem;min-width:20px;padding-top:1px">②</span><span style="font-size:0.85rem;color:var(--text-dim)">Из оставшихся выбери 20 важных</span></div>
+        <div style="display:flex;gap:0.75rem;align-items:flex-start"><span style="color:var(--gold);font-size:0.85rem;min-width:20px;padding-top:1px">③</span><span style="font-size:0.85rem;color:var(--text-dim)">Из 20 оставь только 10</span></div>
+        <div style="display:flex;gap:0.75rem;align-items:flex-start"><span style="color:var(--gold);font-size:0.85rem;min-width:20px;padding-top:1px">④</span><span style="font-size:0.85rem;color:var(--text-dim)">Расставь топ-5 по приоритету — твоё итоговое ядро</span></div>
+      </div>
+    </div>
+    <div class="name-wrap">
+      <input class="name-input" id="nameInput" type="text" placeholder="Введи своё имя (необязательно)" maxlength="40"/>
+    </div>
+    <button class="btn-primary" onclick="startTest()">Начать тест</button>
+  </div>
+</div>
+
+<!-- SCREEN 1: ELIMINATE -->
+<div class="screen" id="s1">
+  <div class="funnel" id="funnel1"></div>
+  <div class="step-wrap">
+    <div class="step-header">
+      <div style="font-size:0.75rem;color:var(--text-faint);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem">Шаг 1 из 4</div>
+      <h2 class="step-title">Убери лишнее</h2>
+      <p class="step-desc">Отметь ценности, без которых тебе точно не жаль. Нажми на карточку — она потускнеет.</p>
+      <p class="step-count" id="s1count"></p>
+    </div>
+    <div class="values-grid" id="grid1"></div>
+    <div class="action-row">
+      <button class="btn-secondary" onclick="goTo(0)">← Назад</button>
+      <button class="btn-primary" onclick="step1next()">Продолжить →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: SELECT 20 -->
+<div class="screen" id="s2">
+  <div class="funnel" id="funnel2"></div>
+  <div class="step-wrap">
+    <div class="step-header">
+      <div style="font-size:0.75rem;color:var(--text-faint);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem">Шаг 2 из 4</div>
+      <h2 class="step-title">Выбери 20</h2>
+      <p class="step-desc">Из того, что осталось, выбери ровно 20 ценностей, которые тебе наиболее близки.</p>
+    </div>
+    <div class="select-count"><span id="s2badge" class="count-badge count-under">Выбрано: 0 / 20</span></div>
+    <div class="values-grid" id="grid2"></div>
+    <div class="action-row">
+      <button class="btn-secondary" onclick="goTo(1)">← Назад</button>
+      <button class="btn-primary" onclick="step2next()">Продолжить →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: SELECT 10 -->
+<div class="screen" id="s3">
+  <div class="funnel" id="funnel3"></div>
+  <div class="step-wrap">
+    <div class="step-header">
+      <div style="font-size:0.75rem;color:var(--text-faint);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem">Шаг 3 из 4</div>
+      <h2 class="step-title">Оставь 10</h2>
+      <p class="step-desc">Твои 20. Теперь нужно срезать половину. Какие 10 — настоящее ядро?</p>
+    </div>
+    <div class="select-count"><span id="s3badge" class="count-badge count-under">Выбрано: 0 / 10</span></div>
+    <div class="values-grid" id="grid3"></div>
+    <div class="action-row">
+      <button class="btn-secondary" onclick="goTo(2)">← Назад</button>
+      <button class="btn-primary" onclick="step3next()">Продолжить →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: RANK TOP 5 -->
+<div class="screen" id="s4">
+  <div class="funnel" id="funnel4"></div>
+  <div class="step-wrap">
+    <div class="step-header">
+      <div style="font-size:0.75rem;color:var(--text-faint);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem">Шаг 4 из 4</div>
+      <h2 class="step-title">Топ-5</h2>
+      <p class="step-desc">Из 10 выбери пять и расставь их по важности. Перетащи или нажми стрелки.</p>
+    </div>
+    <div class="select-count"><span id="s4badge" class="count-badge count-under">Выбрано: 0 / 5</span></div>
+    <div class="values-grid" id="grid4"></div>
+    <div id="rank-preview" style="display:none;margin-top:1.5rem">
+      <div style="font-size:0.8rem;color:var(--text-faint);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.75rem;text-align:center">Твой рейтинг</div>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+    <div class="action-row">
+      <button class="btn-secondary" onclick="goTo(3)">← Назад</button>
+      <button class="btn-primary" onclick="finishStep4()">Завершить →</button>
+    </div>
+  </div>
+</div>
+
+<!-- EASTER EGG -->
+<div class="screen" id="s_easter">
+  <canvas class="easter-canvas" id="heartCanvas"></canvas>
+  <img class="easter-img-bg" src="emoji.png" alt=""/>
+  <div class="easter-content">
+    <h2 class="easter-title">Чтобы получить результаты,<br/>приложите попу к экрану</h2>
+    <p class="easter-sub">Система ожидает подтверждения личности</p>
+    <button class="btn-primary" onclick="showResult()">Подтвердить ✓</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="s5">
+  <div class="result-wrap">
+    <div style="font-size:0.8rem;color:var(--gold-dim);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:1.5rem">Результат</div>
+    <h2 class="result-title" id="resultTitle">Твои ценности</h2>
+    <p class="result-sub">Вот что определяет тебя по-настоящему</p>
+    <div class="result-cards" id="resultCards"></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem 1.5rem;margin-bottom:2rem;text-align:left">
+      <div style="font-size:0.75rem;color:var(--text-faint);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem">Как использовать</div>
+      <p style="font-size:0.85rem;color:var(--text-dim);line-height:1.7">Держи эти пять ценностей как ориентир при важных решениях. Когда выбор сложный — спроси себя, какое решение согласуется с ними.</p>
+    </div>
+    <div class="result-actions">
+      <button class="btn-secondary" onclick="saveResult()">💾 Сохранить</button>
+      <button class="btn-primary" onclick="restart()">Пройти заново</button>
+    </div>
+    <div id="saveMsg" style="margin-top:1rem;font-size:0.82rem;color:var(--gold-dim);display:none"></div>
+  </div>
+</div>
+
+<script>
+const VALUES=[
+  {id:1,name:"Честность",desc:"Быть правдивым и открытым с другими"},
+  {id:2,name:"Порядочность",desc:"Действовать по моральным принципам"},
+  {id:3,name:"Уважение",desc:"Ценить и признавать других"},
+  {id:4,name:"Ответственность",desc:"Отвечать за свои действия и слова"},
+  {id:5,name:"Сострадание",desc:"Сочувствие и доброта к другим"},
+  {id:6,name:"Мужество",desc:"Смело встречать трудности и страхи"},
+  {id:7,name:"Благодарность",desc:"Ценить то, что имеешь"},
+  {id:8,name:"Справедливость",desc:"Относиться ко всем одинаково"},
+  {id:9,name:"Свобода",desc:"Ценить независимость и право выбора"},
+  {id:10,name:"Щедрость",desc:"Давать и делиться без счёта"},
+  {id:11,name:"Скромность",desc:"Не переоценивать свою значимость"},
+  {id:12,name:"Лояльность",desc:"Верность обязательствам и людям"},
+  {id:13,name:"Терпение",desc:"Спокойно ждать и переносить задержки"},
+  {id:14,name:"Упорство",desc:"Не сдаваться, несмотря на трудности"},
+  {id:15,name:"Надёжность",desc:"Быть тем, на кого можно положиться"},
+  {id:16,name:"Самодисциплина",desc:"Контролировать своё поведение"},
+  {id:17,name:"Эмпатия",desc:"Понимать и разделять чувства других"},
+  {id:18,name:"Оптимизм",desc:"Смотреть на жизнь с надеждой"},
+  {id:19,name:"Инновации",desc:"Ценить новые идеи и перемены"},
+  {id:20,name:"Обучение",desc:"Стремиться к знаниям постоянно"},
+  {id:21,name:"Доброта",desc:"Быть дружелюбным и внимательным"},
+  {id:22,name:"Любовь",desc:"Ценить глубокие связи с людьми"},
+  {id:23,name:"Осознанность",desc:"Присутствовать полностью здесь и сейчас"},
+  {id:24,name:"Открытость",desc:"Быть восприимчивым к новому"},
+  {id:25,name:"Мир",desc:"Стремиться к гармонии, избегать конфликтов"},
+  {id:26,name:"Качество",desc:"Ценить совершенство и внимание к деталям"},
+  {id:27,name:"Устойчивость",desc:"Восстанавливаться после неудач"},
+  {id:28,name:"Безопасность",desc:"Ценить стабильность и защищённость"},
+  {id:29,name:"Простота",desc:"Предпочитать незамысловатую жизнь"},
+  {id:30,name:"Командная работа",desc:"Вместе идти к общим целям"},
+  {id:31,name:"Толерантность",desc:"Уважать взгляды, отличные от своих"},
+  {id:32,name:"Прозрачность",desc:"Быть открытым в словах и действиях"},
+  {id:33,name:"Доверие",desc:"Верить в честность и надёжность других"},
+  {id:34,name:"Понимание",desc:"Вникать в ситуации и точки зрения"},
+  {id:35,name:"Мудрость",desc:"Применять знания и опыт с умом"},
+  {id:36,name:"Баланс",desc:"Держать равновесие в разных сферах жизни"},
+  {id:37,name:"Сообщество",desc:"Ценить связь и поддержку окружающих"},
+  {id:38,name:"Достоинство",desc:"Верить в ценность каждого человека"},
+  {id:39,name:"Равенство",desc:"Верить в равные права и возможности"},
+  {id:40,name:"Семья",desc:"Ценить семейные связи и обязательства"},
+  {id:41,name:"Дружба",desc:"Беречь узы товарищества и доверия"},
+  {id:42,name:"Здоровье",desc:"Ставить физическое и психическое благополучие в приоритет"},
+  {id:43,name:"Независимость",desc:"Ценить самостоятельность и автономию"},
+  {id:44,name:"Радость",desc:"Искать счастье и удовлетворение"},
+  {id:45,name:"Природа",desc:"Ценить естественный мир вокруг"},
+  {id:46,name:"Успех",desc:"Достигать целей и реализовывать потенциал"},
+  {id:47,name:"Экологичность",desc:"Содействовать долгосрочному благополучию планеты"},
+  {id:48,name:"Традиция",desc:"Чтить обычаи, верования и наследие"},
+  {id:49,name:"Богатство",desc:"Стремиться к материальной и финансовой стабильности"},
+  {id:50,name:"Трудовая этика",desc:"Ценить упорный труд и преданность делу"},
+  {id:51,name:"Медитация",desc:"Ценить тишину внутри как источник ясности"},
+  {id:52,name:"Миссия жизни",desc:"Жить ради чего-то большего, чем ты сам"},
+];
+
+const EASTER_NAMES=new Set([
+  "полина","полик","полечка","полюсик","полинчик","поля",
+  "полиночка","полинусик","polina","plnfdkv","poliklinika229"
+]);
+
+function isEaster(n){return EASTER_NAMES.has(n.toLowerCase().trim());}
+
+let userName="",eliminated=new Set(),sel20=new Set(),sel10=new Set(),top5=[],dragSrc=null,heartRAF=null,heartTimer=null;
+
+function goTo(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(typeof n==='number'?'s'+n:n).classList.add('active');
+  window.scrollTo(0,0);
+  if(n===1)renderFunnel('funnel1',0);
+  if(n===2)renderFunnel('funnel2',1);
+  if(n===3)renderFunnel('funnel3',2);
+  if(n===4)renderFunnel('funnel4',3);
+}
+
+function renderFunnel(id,activeStep){
+  const labels=["Убрать лишнее","Выбрать 20","Оставить 10","Топ-5"];
+  const heights=[56,44,34,26];const widths=[90,72,56,44];
+  document.getElementById(id).innerHTML=labels.map((l,i)=>`
+    <div class="funnel-step ${i<activeStep?'done':i===activeStep?'active':'pending'}">
+      <div class="funnel-bar" style="width:${widths[i]}px;height:${heights[i]}px"></div>
+      <div class="funnel-label">${l}</div>
+    </div>`).join('');
+}
+
+function startTest(){userName=document.getElementById('nameInput').value.trim();renderStep1();goTo(1);}
+
+function renderStep1(){
+  document.getElementById('grid1').innerHTML=VALUES.map(v=>`
+    <div class="value-card ${eliminated.has(v.id)?'eliminated':''}" id="c1_${v.id}" onclick="toggleElim(${v.id})">
+      <div class="v-num">${v.id}</div><div class="v-name">${v.name}</div><div class="v-desc">${v.desc}</div>
+    </div>`).join('');
+  updateS1count();
+}
+
+function toggleElim(id){
+  eliminated.has(id)?eliminated.delete(id):eliminated.add(id);
+  document.getElementById('c1_'+id).classList.toggle('eliminated',eliminated.has(id));
+  updateS1count();
+}
+function updateS1count(){document.getElementById('s1count').textContent=`Оставлено: ${VALUES.length-eliminated.size} из ${VALUES.length}`;}
+
+function step1next(){
+  if(VALUES.filter(v=>!eliminated.has(v.id)).length<5){alert('Оставь хотя бы 5 ценностей!');return;}
+  sel20=new Set();renderStep2();goTo(2);
+}
+
+function renderStep2(){
+  document.getElementById('grid2').innerHTML=VALUES.filter(v=>!eliminated.has(v.id)).map(v=>`
+    <div class="value-card ${sel20.has(v.id)?'selected':''}" id="c2_${v.id}" onclick="toggleSel(${v.id},'sel20','s2badge',20,'2')">
+      <div class="v-num">${v.id}</div><div class="v-name">${v.name}</div><div class="v-desc">${v.desc}</div>
+    </div>`).join('');
+  updateBadge('sel20','s2badge',20);
+}
+
+function toggleSel(id,setName,badgeId,max,suffix){
+  const sets={sel20,sel10};const s=sets[setName];
+  if(s.has(id)){s.delete(id);}else{if(s.size>=max){alert(`Можно выбрать только ${max}`);return;}s.add(id);}
+  document.getElementById('c'+suffix+'_'+id).classList.toggle('selected',s.has(id));
+  updateBadge(setName,badgeId,max);
+}
+
+function updateBadge(setName,badgeId,max){
+  const count={sel20,sel10}[setName].size;
+  const b=document.getElementById(badgeId);
+  b.textContent=`Выбрано: ${count} / ${max}`;
+  b.className='count-badge '+(count===max?'count-ok':count>max?'count-over':'count-under');
+}
+
+function step2next(){
+  const kept=VALUES.filter(v=>!eliminated.has(v.id));
+  if(kept.length<20){sel20=new Set(kept.map(v=>v.id));}
+  else if(sel20.size!==20){alert('Нужно выбрать ровно 20');return;}
+  sel10=new Set();renderStep3();goTo(3);
+}
+
+function renderStep3(){
+  document.getElementById('grid3').innerHTML=VALUES.filter(v=>sel20.has(v.id)).map(v=>`
+    <div class="value-card ${sel10.has(v.id)?'selected':''}" id="c3_${v.id}" onclick="toggleSel(${v.id},'sel10','s3badge',10,'3')">
+      <div class="v-num">${v.id}</div><div class="v-name">${v.name}</div><div class="v-desc">${v.desc}</div>
+    </div>`).join('');
+  updateBadge('sel10','s3badge',10);
+}
+
+function step3next(){
+  if(sel10.size!==10){alert('Нужно выбрать ровно 10');return;}
+  top5=[];renderStep4();goTo(4);
+}
+
+function renderStep4(){
+  document.getElementById('grid4').innerHTML=VALUES.filter(v=>sel10.has(v.id)).map(v=>`
+    <div class="value-card ${top5.find(x=>x.id===v.id)?'selected':''}" id="c4_${v.id}" onclick="toggleTop5(${v.id})">
+      <div class="v-num">${v.id}</div><div class="v-name">${v.name}</div><div class="v-desc">${v.desc}</div>
+    </div>`).join('');
+  renderRankPreview();
+}
+
+function toggleTop5(id){
+  const i=top5.findIndex(x=>x.id===id);
+  if(i>-1){top5.splice(i,1);document.getElementById('c4_'+id).classList.remove('selected');}
+  else{if(top5.length>=5){alert('Можно выбрать только 5');return;}top5.push(VALUES.find(x=>x.id===id));document.getElementById('c4_'+id).classList.add('selected');}
+  const b=document.getElementById('s4badge');
+  b.textContent=`Выбрано: ${top5.length} / 5`;
+  b.className='count-badge '+(top5.length===5?'count-ok':'count-under');
+  renderRankPreview();
+}
+
+function renderRankPreview(){
+  const preview=document.getElementById('rank-preview');
+  if(top5.length===0){preview.style.display='none';return;}
+  preview.style.display='block';
+  document.getElementById('rankList').innerHTML=top5.map((v,i)=>`
+    <div class="rank-item" draggable="true" ondragstart="dragStart(event,${i})" ondragover="dragOver(event)" ondrop="drop(event,${i})" ondragend="dragEnd(event)">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-info"><div class="r-name">${v.name}</div><div class="r-desc">${v.desc}</div></div>
+      <div style="margin-left:auto;display:flex;gap:4px">
+        ${i>0?`<button onclick="moveRank(${i},-1)" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;padding:2px 8px;font-size:12px">↑</button>`:''}
+        ${i<top5.length-1?`<button onclick="moveRank(${i},1)" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;padding:2px 8px;font-size:12px">↓</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function moveRank(idx,dir){
+  const ni=idx+dir;if(ni<0||ni>=top5.length)return;
+  [top5[idx],top5[ni]]=[top5[ni],top5[idx]];renderRankPreview();
+}
+function dragStart(e,i){dragSrc=i;e.currentTarget.style.opacity='0.5';}
+function dragOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function dragEnd(e){e.currentTarget.style.opacity='1';document.querySelectorAll('.rank-item').forEach(x=>x.classList.remove('drag-over'));}
+function drop(e,i){e.preventDefault();if(dragSrc===null||dragSrc===i)return;const m=top5.splice(dragSrc,1)[0];top5.splice(i,0,m);dragSrc=null;renderRankPreview();}
+
+function finishStep4(){
+  if(top5.length!==5){alert('Нужно выбрать ровно 5 ценностей');return;}
+  if(isEaster(userName)){startEaster();}else{showResult();}
+}
+
+/* ---- EASTER HEARTS ---- */
+const HEART_EMOJIS=['❤️','🩷','💕','💗','💖','💝'];
+let hearts=[];
+
+function startEaster(){
+  goTo('s_easter');
+  hearts=[];
+  const canvas=document.getElementById('heartCanvas');
+  function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+  resize();
+  window.addEventListener('resize',resize);
+  if(heartTimer)clearInterval(heartTimer);
+  heartTimer=setInterval(()=>{
+    hearts.push({
+      x:Math.random()*canvas.width,
+      y:canvas.height+40,
+      size:22+Math.random()*28,
+      speed:0.8+Math.random()*1.8,
+      drift:(Math.random()-0.5)*0.8,
+      opacity:0.5+Math.random()*0.4,
+      emoji:HEART_EMOJIS[Math.floor(Math.random()*HEART_EMOJIS.length)]
+    });
+  },280);
+  const ctx=canvas.getContext('2d');
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for(let i=hearts.length-1;i>=0;i--){
+      const h=hearts[i];
+      h.y-=h.speed;h.x+=h.drift;
+      const fade=Math.max(0,h.y/canvas.height);
+      ctx.globalAlpha=h.opacity*fade;
+      ctx.font=`${h.size}px serif`;
+      ctx.fillText(h.emoji,h.x,h.y);
+      if(h.y<-60)hearts.splice(i,1);
+    }
+    ctx.globalAlpha=1;
+    heartRAF=requestAnimationFrame(draw);
+  }
+  if(heartRAF)cancelAnimationFrame(heartRAF);
+  draw();
+}
+
+function stopEaster(){
+  if(heartTimer){clearInterval(heartTimer);heartTimer=null;}
+  if(heartRAF){cancelAnimationFrame(heartRAF);heartRAF=null;}
+  hearts=[];
+}
+
+function showResult(){
+  stopEaster();
+  document.getElementById('resultTitle').textContent=userName?`${userName}, вот твои ценности`:'Твои ценности';
+  const medals=['🥇','🥈','🥉','4.','5.'];
+  document.getElementById('resultCards').innerHTML=top5.map((v,i)=>`
+    <div class="result-card ${i===0?'rank1':''}">
+      <div class="result-rank ${i===0?'r1':''}">${medals[i]}</div>
+      <div class="result-info"><div class="r-name">${v.name}</div><div class="r-desc">${v.desc}</div></div>
+    </div>`).join('');
+  goTo(5);
+}
+
+function saveResult(){
+  const lines=[userName?`Ценности: ${userName}`:'Мои ценности',`Дата: ${new Date().toLocaleDateString('ru-RU')}`,...top5.map((v,i)=>`${i+1}. ${v.name} — ${v.desc}`)].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines],{type:'text/plain'}));
+  a.download='мои-ценности.txt';a.click();
+  const msg=document.getElementById('saveMsg');
+  msg.textContent='Файл сохранён ✓';msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',3000);
+}
+
+function restart(){
+  stopEaster();
+  eliminated=new Set();sel20=new Set();sel10=new Set();top5=[];
+  document.getElementById('nameInput').value='';userName='';
+  goTo(0);
+}
+</script>
+</body>
+</html>
